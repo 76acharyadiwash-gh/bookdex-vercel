@@ -128,7 +128,6 @@ Create a `.env` file:
 SUPABASE_URL=your_supabase_project_url
 SUPABASE_SERVICE_KEY=your_service_role_key
 JWT_SECRET=your_secret_key
-CRON_SECRET=your_random_secret
 ```
 
 ```bash
@@ -136,20 +135,6 @@ npx vercel dev
 ```
 
 Open `http://localhost:3000`
-
----
-
-## Keep the Supabase project active on the free tier
-
-If your Supabase project is inactive for a long period, it may be paused automatically. To prevent that without upgrading, keep the project active with a small scheduled heartbeat.
-
-This repo includes a lightweight `/api/keepalive` endpoint that executes a tiny query against Supabase. The recommended fallback is a GitHub Actions workflow, which can run on a daily or custom schedule without depending on Vercel Cron limits.
-
-You can trigger it manually:
-
-```bash
-curl -H "Authorization: Bearer $CRON_SECRET" https://your-vercel-app.vercel.app/api/keepalive
-```
 
 ---
 
