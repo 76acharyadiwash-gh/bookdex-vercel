@@ -245,6 +245,19 @@ html,body{min-height:100vh;background:var(--bg);color:var(--text);font-family:va
 .progress-big{background:rgba(124,58,237,0.1);border-radius:20px;height:12px;overflow:hidden;margin:12px 0;box-shadow:var(--shadow-pressed)}
 .progress-big-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#A78BFA,#7C3AED);transition:width 0.9s cubic-bezier(0.22,1,0.36,1);box-shadow:0 2px 8px rgba(124,58,237,0.4)}
 
+/* ── Stats animations ── */
+.progress-bar-fill.stat-anim{transition:width 1.6s cubic-bezier(0.22,1,0.36,1)}
+.rating-bars{display:flex;align-items:flex-end;gap:10px;height:160px;padding:8px 4px 0}
+.rating-bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;min-width:0}
+.rating-bar-track{width:100%;flex:1;display:flex;align-items:flex-end;background:rgba(124,58,237,0.05);border-radius:10px;overflow:hidden;position:relative}
+.rating-bar{width:100%;border-radius:10px 10px 0 0;min-height:0;transition:height 1.2s cubic-bezier(0.22,1,0.36,1);will-change:height}
+.rating-bar.empty{border-radius:10px}
+.rating-count{font-size:10px;color:var(--text3);font-weight:700;min-height:14px;line-height:14px;opacity:0;transform:translateY(4px);transition:opacity .45s ease, transform .45s ease}
+.rating-count.show{opacity:1;transform:translateY(0)}
+@media (prefers-reduced-motion: reduce){
+  .progress-bar-fill.stat-anim,.rating-bar,.rating-count{transition:none}
+}
+
 /* ── Empty ── */
 .empty-state{text-align:center;padding:80px 24px}
 .empty-icon{font-size:64px;margin-bottom:20px;animation:blobFloat 4s ease-in-out infinite}
@@ -574,6 +587,23 @@ function updateCounts() {
 }
 
 /* ===== HELPERS ===== */
+function animateNumber(el, target, duration, opts={}){
+  if(!el) return;
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const decimals = opts.decimals || 0;
+  const format = (n) => decimals > 0 ? Number(n).toFixed(decimals) : Math.round(n).toLocaleString();
+  if (reduce || !isFinite(target)) { el.textContent = format(target); return; }
+  const start = performance.now();
+  function tick(now){
+    const t = Math.min(1, (now - start) / duration);
+    const ease = 1 - Math.pow(1 - t, 3);
+    const val = target * ease;
+    el.textContent = format(val);
+    if (t < 1) requestAnimationFrame(tick);
+    else el.textContent = format(target);
+  }
+  requestAnimationFrame(tick);
+}
 function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => ({
     "&": "&amp;",
@@ -704,15 +734,18 @@ function renderDashStats(totalPages){
 
 function renderStats(page){
   const by=s=>books.filter(b=>b.status===s).length;
+  const totalBooks = books.length;
+  const completedCount = by("Completed");
   const totalPages=books.filter(b=>b.status==="Completed").reduce((s,b)=>s+(b.pages||0),0);
   const rated=books.filter(b=>b.rating);
-  const avg=rated.length?Math.round(rated.reduce((s,b)=>s+b.rating,0)/rated.length*10)/10:"—";
+  const avg=rated.length?Math.round(rated.reduce((s,b)=>s+b.rating,0)/rated.length*10)/10:null;
   const genres={};
   books.forEach(b=>{if(b.genre)genres[b.genre]=(genres[b.genre]||0)+1;});
   const topGenres=Object.entries(genres).sort((a,b)=>b[1]-a[1]).slice(0,6);
   const maxG=topGenres.length?topGenres[0][1]:1;
   const sList=["Reading","Completed","Plan to Read","On Hold","Dropped"];
   const sColor=["#0EA5E9","#10B981","#7C3AED","#F59E0B","#DB2777"];
+  const ratingMax = Math.max(1, ...Array.from({length:10},(_,i)=>books.filter(b=>b.rating===i+1).length));
 
   page.innerHTML=`
     <div class="page-header">
@@ -720,10 +753,10 @@ function renderStats(page){
       <p class="page-subtitle">Your reading insights at a glance</p>
     </div>
     <div class="stats-grid">
-      <div class="stat-card amber"><div class="stat-label">Total Books</div><div class="stat-value">${books.length}</div></div>
-      <div class="stat-card teal"><div class="stat-label">Completed</div><div class="stat-value">${by("Completed")}</div></div>
-      <div class="stat-card"><div class="stat-label">Pages Read</div><div class="stat-value" style="color:#7C3AED">${totalPages.toLocaleString()}</div></div>
-      <div class="stat-card"><div class="stat-label">Avg Rating</div><div class="stat-value" style="color:#F59E0B">${avg}</div></div>
+      <div class="stat-card amber"><div class="stat-label">Total Books</div><div class="stat-value" id="stat-total">0</div></div>
+      <div class="stat-card teal"><div class="stat-label">Completed</div><div class="stat-value" id="stat-completed">0</div></div>
+      <div class="stat-card"><div class="stat-label">Pages Read</div><div class="stat-value" id="stat-pages" style="color:#7C3AED">0</div></div>
+      <div class="stat-card"><div class="stat-label">Avg Rating</div><div class="stat-value" id="stat-avg" style="color:#F59E0B">—</div></div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:28px">
       <div style="background:rgba(255,255,255,0.8);backdrop-filter:blur(12px);border:1.5px solid rgba(255,255,255,0.85);border-radius:var(--r3);padding:24px;box-shadow:var(--shadow-card)">
@@ -735,7 +768,7 @@ function renderStats(page){
               <span style="color:${sColor[i]}">${esc(s)}</span>
               <span style="color:var(--text3)">${cnt} (${pct}%)</span>
             </div>
-            <div class="progress-bar-wrap" style="height:8px"><div class="progress-bar-fill" id="sb-${i}" style="width:0%;background:${sColor[i]}"></div></div>
+            <div class="progress-bar-wrap" style="height:10px"><div class="progress-bar-fill stat-anim" id="sb-${i}" style="width:0%;background:${sColor[i]}"></div></div>
           </div>`;
         }).join("")}
       </div>
@@ -746,20 +779,26 @@ function renderStats(page){
             <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px;font-weight:600">
               <span style="color:var(--text)">${esc(g)}</span><span style="color:var(--text3)">${cnt}</span>
             </div>
-            <div class="progress-bar-wrap" style="height:8px"><div class="progress-bar-fill" id="gb-${i}" style="width:0%;background:linear-gradient(90deg,#A78BFA,#7C3AED)"></div></div>
+            <div class="progress-bar-wrap" style="height:10px"><div class="progress-bar-fill stat-anim" id="gb-${i}" style="width:0%;background:linear-gradient(90deg,#A78BFA,#7C3AED)"></div></div>
           </div>`;
         }).join(""):"<p style=\"color:var(--text3);font-size:14px;font-weight:500\">No genre data yet</p>"}
       </div>
     </div>
     <div style="background:rgba(255,255,255,0.8);backdrop-filter:blur(12px);border:1.5px solid rgba(255,255,255,0.85);border-radius:var(--r3);padding:24px;margin-bottom:24px;box-shadow:var(--shadow-card)">
       <div class="modal-section-title">Rating Distribution</div>
-      <div style="display:flex;align-items:flex-end;gap:8px;height:90px">
+      <div class="rating-bars">
         ${Array.from({length:10},(_,i)=>{
-          const score=i+1,cnt=books.filter(b=>b.rating===score).length;
-          const h=cnt?Math.max(14,Math.round(cnt/books.length*90)):6;
-          return`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px">
-            <div style="width:100%;background:${cnt?"linear-gradient(180deg,#A78BFA,#7C3AED)":"rgba(124,58,237,0.08)"};height:${h}px;border-radius:8px;transition:height 0.5s cubic-bezier(0.22,1,0.36,1);box-shadow:${cnt?"0 4px 12px rgba(124,58,237,0.3)":"none"}"></div>
-            <span style="font-size:10px;color:var(--text3);font-weight:700">${score}</span>
+          const score=i+1;
+          const cnt=books.filter(b=>b.rating===score).length;
+          const h = cnt ? Math.max(10, Math.round((cnt / ratingMax) * 100)) : 4;
+          const bg = cnt ? "linear-gradient(180deg,#C4B5FD 0%,#7C3AED 100%)" : "rgba(124,58,237,0.08)";
+          const shadow = cnt ? "box-shadow:0 6px 14px rgba(124,58,237,0.25)" : "";
+          return`<div class="rating-bar-col">
+            <div class="rating-count" id="rc-${score}">${cnt?cnt:""}</div>
+            <div class="rating-bar-track">
+              <div class="rating-bar ${cnt?"":"empty"}" id="rb-${score}" data-height="${h}" style="height:0%;background:${bg};${shadow}"></div>
+            </div>
+            <span style="font-size:11px;color:var(--text3);font-weight:700">${score}</span>
           </div>`;
         }).join("")}
       </div>
@@ -771,15 +810,43 @@ function renderStats(page){
     </div>
   `;
   updateNavActive();
+
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const d = reduce ? 0 : 1200;
+
+  // Count-up numbers
+  animateNumber(document.getElementById("stat-total"), totalBooks, d);
+  animateNumber(document.getElementById("stat-completed"), completedCount, d);
+  animateNumber(document.getElementById("stat-pages"), totalPages, d + 200);
+  const avgEl = document.getElementById("stat-avg");
+  if (avg === null) { if(avgEl) avgEl.textContent = "—"; }
+  else { animateNumber(avgEl, avg, d, {decimals:1}); }
+
+  // Bars animate in with gentle stagger
   setTimeout(()=>{
     sList.forEach((s,i)=>{
       const cnt=by(s),pct=books.length?Math.round(cnt/books.length*100):0;
-      const el=document.getElementById(`sb-${i}`);if(el)el.style.width=pct+"%";
+      const el=document.getElementById(`sb-${i}`);
+      if(el) setTimeout(()=>{ el.style.width=pct+"%"; }, i * 90);
     });
     topGenres.forEach(([g,cnt],i)=>{
-      const el=document.getElementById(`gb-${i}`);if(el)el.style.width=Math.round(cnt/maxG*100)+"%";
+      const pct=Math.round(cnt/maxG*100);
+      const el=document.getElementById(`gb-${i}`);
+      if(el) setTimeout(()=>{ el.style.width=pct+"%"; }, 120 + i * 100);
     });
-  },80);
+    Array.from({length:10},(_,i)=>{
+      const score=i+1;
+      const cnt=books.filter(b=>b.rating===score).length;
+      const bar=document.getElementById(`rb-${score}`);
+      const label=document.getElementById(`rc-${score}`);
+      if(bar){
+        setTimeout(()=>{
+          bar.style.height = (bar.dataset.height || 0) + "%";
+          if(label && cnt){ label.classList.add('show'); }
+        }, 180 + i * 55);
+      }
+    });
+  }, 120);
 }
 
 /* ===== BOOK DETAIL ===== */
