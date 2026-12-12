@@ -198,6 +198,32 @@ html,body{min-height:100vh;background:var(--bg);color:var(--text);font-family:va
 .search-manual:hover{color:#5B21B6}
 .modal-desc,.notes-box{white-space:pre-line}
 
+/* ── Discover ── */
+.discover-controls{display:flex;flex-direction:column;gap:16px;margin-bottom:28px}
+.discover-search{position:relative;max-width:720px}
+.discover-search input{width:100%;background:rgba(255,255,255,0.9);backdrop-filter:blur(8px);border:1.5px solid rgba(124,58,237,0.15);border-radius:var(--r);padding:14px 18px 14px 46px;color:var(--text);font-family:var(--font-body);font-size:15px;font-weight:500;outline:none;transition:all 0.22s;box-shadow:var(--shadow-pressed)}
+.discover-search input:focus{border-color:var(--purple);background:#fff;box-shadow:0 0 0 4px rgba(124,58,237,0.1)}
+.discover-search input::placeholder{color:var(--text3)}
+.discover-search .search-icon{left:16px}
+.chip-row{display:flex;gap:10px;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,0.85);border:1.5px solid rgba(124,58,237,0.15);color:var(--text2);padding:9px 16px;border-radius:999px;font-family:var(--font-display);font-size:13px;font-weight:800;cursor:pointer;transition:all 0.18s;box-shadow:var(--shadow-card)}
+.chip:hover{transform:translateY(-1px);color:var(--purple);border-color:rgba(124,58,237,0.3)}
+.chip.active{background:linear-gradient(135deg,#A78BFA,#7C3AED);color:#fff;border-color:transparent;box-shadow:var(--shadow-btn)}
+.discover-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px}
+.discover-card{background:rgba(255,255,255,0.82);backdrop-filter:blur(12px);border:1.5px solid rgba(255,255,255,0.9);border-radius:var(--r3);overflow:hidden;box-shadow:var(--shadow-card);transition:all 0.28s cubic-bezier(0.22,1,0.36,1);display:flex;flex-direction:column}
+.discover-card:hover{transform:translateY(-5px);box-shadow:var(--shadow-card-hover)}
+.discover-cover{width:100%;aspect-ratio:2/3;background:var(--bg3);overflow:hidden}
+.discover-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.discover-cover .book-cover-placeholder{height:100%}
+.discover-body{padding:16px;display:flex;flex-direction:column;gap:4px;flex:1}
+.discover-title{font-family:var(--font-display);font-size:16px;font-weight:800;color:var(--text);line-height:1.3}
+.discover-author{font-size:13px;color:var(--text2);font-weight:500}
+.discover-meta{font-size:12px;color:var(--text3);font-weight:600;min-height:18px;margin-top:2px}
+.discover-add{margin-top:auto;padding-top:14px}
+.discover-add .btn{width:100%}
+.discover-status{padding:28px 20px;text-align:center;color:var(--text3);font-size:15px;font-weight:500;background:rgba(255,255,255,0.6);border:1.5px dashed rgba(124,58,237,0.18);border-radius:var(--r2)}
+.discover-status.error{color:var(--pink);background:rgba(219,39,119,0.05);border-color:rgba(219,39,119,0.15);border-style:solid}
+
 /* ── Form ── */
 .form-modal{background:rgba(255,255,255,0.95);backdrop-filter:blur(24px);border:1.5px solid rgba(255,255,255,0.95);border-radius:var(--r4);width:100%;max-width:580px;overflow:hidden;animation:modalIn 0.28s cubic-bezier(0.22,1,0.36,1);max-height:90vh;overflow-y:auto;box-shadow:24px 24px 48px rgba(160,150,180,0.25),-12px -12px 32px rgba(255,255,255,0.9)}
 .form-header{padding:26px 28px;border-bottom:1px solid rgba(124,58,237,0.08);display:flex;align-items:center;justify-content:space-between}
@@ -373,7 +399,11 @@ html,body{min-height:100vh;background:var(--bg);color:var(--text);font-family:va
     </div>
     <div class="nav-section" style="margin-top:14px">
       <div class="nav-label">Views</div>
-      <button class="nav-item" onclick="setView('stats')">
+      <button class="nav-item" data-view="discover" onclick="setView('discover')">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+        Discover
+      </button>
+      <button class="nav-item" data-view="stats" onclick="setView('stats')">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
         Statistics
       </button>
@@ -396,19 +426,22 @@ html,body{min-height:100vh;background:var(--bg);color:var(--text);font-family:va
 
   <nav class="mobile-nav">
     <div class="mobile-nav-inner">
-      <button class="mobile-nav-item active" onclick="setView('all')">
+      <button class="mobile-nav-item active" data-view="all" onclick="setView('all')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>All
       </button>
-      <button class="mobile-nav-item" onclick="setView('Reading')">
+      <button class="mobile-nav-item" data-view="Reading" onclick="setView('Reading')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>Reading
+      </button>
+      <button class="mobile-nav-item" data-view="discover" onclick="setView('discover')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>Discover
       </button>
       <button class="mobile-nav-item" onclick="openAddForm()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>Add
       </button>
-      <button class="mobile-nav-item" onclick="setView('Completed')">
+      <button class="mobile-nav-item" data-view="Completed" onclick="setView('Completed')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Done
       </button>
-      <button class="mobile-nav-item" onclick="setView('stats')">
+      <button class="mobile-nav-item" data-view="stats" onclick="setView('stats')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>Stats
       </button>
     </div>
@@ -514,6 +547,7 @@ async function loadBooks() {
 
 /* ===== NAVIGATION ===== */
 function setView(view) {
+  if (currentView === "discover" && view !== "discover") cleanupDiscover();
   currentView=view;
   const page=document.getElementById("page-content");
   page.classList.remove("page-enter"); void page.offsetWidth; page.classList.add("page-enter");
@@ -521,9 +555,12 @@ function setView(view) {
 }
 
 function updateNavActive() {
-  const map=["all","Reading","Completed","Plan to Read","On Hold","Dropped","stats"];
-  document.querySelectorAll(".sidebar .nav-item").forEach((el,i)=>{
-    el.classList.toggle("active",map[i]===currentView);
+  document.querySelectorAll(".sidebar .nav-item").forEach((el)=>{
+    const v = el.dataset.view || el.getAttribute("onclick")?.match(/setView\('([^']+)'\)/)?.[1];
+    el.classList.toggle("active", v === currentView);
+  });
+  document.querySelectorAll(".mobile-nav-item[data-view]").forEach((el)=>{
+    el.classList.toggle("active", el.dataset.view === currentView);
   });
 }
 
@@ -613,6 +650,7 @@ function render(){
   updateCounts();
   const page=document.getElementById("page-content");
   if(currentView==="stats"){renderStats(page);return;}
+  if(currentView==="discover"){renderDiscover(page);return;}
   const filtered=getFilteredBooks();
   const title=currentView==="all"?"My Library":currentView;
   const totalPages=books.filter(b=>b.status==="Completed").reduce((s,b)=>s+(b.pages||0),0);
@@ -948,6 +986,204 @@ function openBookForm(book, editId = null){
   document.body.appendChild(overlay);
   document.body._modal=overlay;
   document.body.style.overflow="hidden";
+}
+
+/* ===== DISCOVER ===== */
+let discoverQuery = "";
+let discoverResults = [];
+let discoverLoading = false;
+let discoverError = "";
+let discoverTimer = null;
+let discoverAbort = null;
+let activeDiscoverChip = "Fantasy";
+const DISCOVER_CHIPS = ["Fantasy", "Science Fiction", "History", "Biography", "Nature"];
+
+function cleanupDiscover() {
+  if (discoverTimer) { clearTimeout(discoverTimer); discoverTimer = null; }
+  if (discoverAbort) { discoverAbort.abort(); discoverAbort = null; }
+}
+
+function renderDiscover(page) {
+  const chips = DISCOVER_CHIPS.map((chip) => {
+    const active = activeDiscoverChip === chip ? "active" : "";
+    return `<button class="chip ${active}" type="button" onclick="selectDiscoverChip('${esc(chip)}')">${esc(chip)}</button>`;
+  }).join("");
+
+  page.innerHTML = `
+    <div class="page-header">
+      <h1 class="page-title">Discover</h1>
+      <p class="page-subtitle">Find your next read from the public book catalog.</p>
+    </div>
+    <div class="discover-controls">
+      <div class="discover-search">
+        <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input id="discover-input" type="text" placeholder="Search by title, author, or ISBN" value="${esc(discoverQuery)}">
+      </div>
+      <div class="chip-row" id="discover-chips">${chips}</div>
+    </div>
+    <div id="discover-status" class="discover-status" style="display:none"></div>
+    <div class="discover-grid" id="discover-grid"></div>
+  `;
+
+  const input = document.getElementById("discover-input");
+  input.addEventListener("input", () => {
+    discoverQuery = input.value;
+    activeDiscoverChip = "";
+    updateDiscoverChips();
+    scheduleDiscoverSearch(discoverQuery);
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (discoverTimer) { clearTimeout(discoverTimer); discoverTimer = null; }
+      runDiscoverSearch(discoverQuery);
+    }
+  });
+
+  // Initial load: show chip results or existing results
+  if (discoverResults.length > 0) {
+    renderDiscoverResults();
+  } else {
+    const q = (discoverQuery || activeDiscoverChip || "").trim();
+    if (q) runDiscoverSearch(q);
+    else setDiscoverStatus("Search for a book or pick a subject to get started.");
+  }
+  updateNavActive();
+}
+
+function updateDiscoverChips() {
+  const row = document.getElementById("discover-chips");
+  if (!row) return;
+  row.querySelectorAll(".chip").forEach((btn) => {
+    btn.classList.toggle("active", btn.textContent === activeDiscoverChip);
+  });
+}
+
+function selectDiscoverChip(chip) {
+  activeDiscoverChip = chip;
+  discoverQuery = chip;
+  const input = document.getElementById("discover-input");
+  if (input) input.value = chip;
+  updateDiscoverChips();
+  if (discoverTimer) { clearTimeout(discoverTimer); discoverTimer = null; }
+  runDiscoverSearch(chip);
+}
+
+function scheduleDiscoverSearch(value) {
+  if (discoverTimer) { clearTimeout(discoverTimer); discoverTimer = null; }
+  const q = String(value || "").trim();
+  if (q.length < 2) {
+    cleanupDiscover();
+    discoverResults = [];
+    renderDiscoverResults();
+    setDiscoverStatus("Type at least 2 characters to search.");
+    return;
+  }
+  setDiscoverStatus("Searching…");
+  discoverTimer = setTimeout(() => runDiscoverSearch(q), 400);
+}
+
+function setDiscoverStatus(msg, isError) {
+  const el = document.getElementById("discover-status");
+  const grid = document.getElementById("discover-grid");
+  if (!el) return;
+  if (!msg) {
+    el.style.display = "none";
+    el.textContent = "";
+    el.className = "discover-status";
+    if (grid) grid.style.display = "";
+    return;
+  }
+  el.textContent = msg;
+  el.className = "discover-status" + (isError ? " error" : "");
+  el.style.display = "block";
+  if (grid) grid.style.display = "none";
+}
+
+async function runDiscoverSearch(q) {
+  const query = String(q || "").trim();
+  if (query.length < 2) {
+    setDiscoverStatus("Type at least 2 characters to search.");
+    return;
+  }
+  if (discoverAbort) discoverAbort.abort();
+  const controller = new AbortController();
+  discoverAbort = controller;
+  setDiscoverStatus("Searching…");
+  try {
+    const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal: controller.signal });
+    const data = await res.json().catch(() => ({}));
+    if (controller.signal.aborted) return;
+    if (!res.ok) {
+      discoverResults = [];
+      renderDiscoverResults();
+      setDiscoverStatus(data.error || "Book search is unavailable right now.", true);
+      return;
+    }
+    discoverResults = Array.isArray(data.results) ? data.results : [];
+    renderDiscoverResults();
+    if (!discoverResults.length) {
+      setDiscoverStatus("No matches found. Try a different search or subject.");
+    } else {
+      setDiscoverStatus("");
+    }
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    discoverResults = [];
+    renderDiscoverResults();
+    setDiscoverStatus("Couldn't reach book search. Check your connection and try again.", true);
+  } finally {
+    if (discoverAbort === controller) discoverAbort = null;
+  }
+}
+
+function renderDiscoverResults() {
+  const grid = document.getElementById("discover-grid");
+  if (!grid) return;
+  grid.style.display = discoverResults.length ? "" : "none";
+  grid.innerHTML = discoverResults.map((r, i) => renderDiscoverCard(r, i)).join("");
+}
+
+function renderDiscoverCard(r, index) {
+  const title = esc(r.title || "Untitled");
+  const author = esc(r.author || "Unknown author");
+  const year = r.publishedDate ? esc(String(r.publishedDate)) : "";
+  const pages = r.pages ? `${Number(r.pages)} pages` : "";
+  const meta = [year, pages].filter(Boolean).join(" · ");
+  const initial = esc((r.title || "?").trim().charAt(0).toUpperCase() || "?");
+  const cover = r.coverUrl
+    ? `<img src="${esc(r.coverUrl)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="book-cover-placeholder" style="display:none;background:linear-gradient(160deg,#A78BFA,#7C3AED);height:100%"><div class="placeholder-title">${initial}</div></div>`
+    : `<div class="book-cover-placeholder" style="background:linear-gradient(160deg,#A78BFA,#7C3AED);height:100%"><div class="placeholder-title">${initial}</div></div>`;
+  return `<div class="discover-card">
+    <div class="discover-cover">${cover}</div>
+    <div class="discover-body">
+      <div class="discover-title">${title}</div>
+      <div class="discover-author">${author}</div>
+      <div class="discover-meta">${meta || "&nbsp;"}</div>
+      <div class="discover-add">
+        <button class="btn btn-primary" type="button" onclick="addDiscoverResult(${index})">Add to library</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function addDiscoverResult(index) {
+  const r = discoverResults[index];
+  if (!r) return;
+  openBookForm({
+    title: r.title || "",
+    author: r.author || "",
+    genre: r.genre || "",
+    description: r.description || "",
+    pages: r.pages || 0,
+    coverUrl: r.coverUrl || "",
+    status: "Plan to Read",
+    currentPage: 0,
+    rating: null,
+    notes: "",
+    startDate: "",
+    finishDate: "",
+  });
 }
 
 /* ===== SEARCH (Add Book) ===== */

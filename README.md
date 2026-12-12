@@ -21,6 +21,7 @@ BookDex lets you track every book you've read, are reading, or plan to read — 
 - 🔎 Book search by title, author, or ISBN when adding a book
 - ✨ Auto-filled book details and covers from search results (with manual entry still available)
 - 🌐 Open Library fallback when Google Books is unavailable or returns no matches
+- 🧭 Discover view to browse public book catalog by search or subject and add books to your library
 - 📊 Reading progress bar per book (current page / total pages)
 - ⭐ Rate books out of 10
 - 🗒️ Personal notes per book
