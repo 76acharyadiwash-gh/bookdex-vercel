@@ -18,6 +18,9 @@ BookDex lets you track every book you've read, are reading, or plan to read — 
 
 - 🔐 User authentication — signup, login, logout with JWT
 - 📚 Add, edit, delete books from your personal library
+- 🔎 Book search by title, author, or ISBN when adding a book
+- ✨ Auto-filled book details and covers from search results (with manual entry still available)
+- 🌐 Open Library fallback when Google Books is unavailable or returns no matches
 - 📊 Reading progress bar per book (current page / total pages)
 - ⭐ Rate books out of 10
 - 🗒️ Personal notes per book
@@ -83,6 +86,7 @@ bookdex-vercel/
 │   ├── _auth.js          # JWT verify middleware
 │   ├── signup.js         # POST /api/signup
 │   ├── login.js          # POST /api/login
+│   ├── search.js         # GET /api/search (Google Books + Open Library)
 │   ├── share.js          # GET + POST + DELETE /api/share
 │   ├── shared.js         # GET /api/shared (public read-only view data)
 │   └── books/
@@ -104,6 +108,7 @@ bookdex-vercel/
 |---|---|---|---|
 | POST | `/api/signup` | Create account | No |
 | POST | `/api/login` | Login, returns JWT | No |
+| GET | `/api/search?q=...` | Search books by title, author, or ISBN (Google Books + Open Library fallback) | No |
 | GET | `/api/books` | Get all your books | Yes |
 | POST | `/api/books` | Add a book | Yes |
 | PUT | `/api/books/:id` | Update a book | Yes |
@@ -128,7 +133,10 @@ Create a `.env` file:
 SUPABASE_URL=your_supabase_project_url
 SUPABASE_SERVICE_KEY=your_service_role_key
 JWT_SECRET=your_secret_key
+GOOGLE_BOOKS_API_KEY=your_google_books_api_key  # optional but recommended
 ```
+
+`GOOGLE_BOOKS_API_KEY` is optional. Without it, search still uses Google Books within public limits and falls back to Open Library when needed. The key is only read by the server-side `/api/search` endpoint and is never exposed to the browser.
 
 ```bash
 npx vercel dev
