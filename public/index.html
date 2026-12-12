@@ -254,8 +254,23 @@ html,body{min-height:100vh;background:var(--bg);color:var(--text);font-family:va
 .rating-bar.empty{border-radius:10px}
 .rating-count{font-size:10px;color:var(--text3);font-weight:700;min-height:14px;line-height:14px;opacity:0;transform:translateY(4px);transition:opacity .45s ease, transform .45s ease}
 .rating-count.show{opacity:1;transform:translateY(0)}
+
+/* Donut chart */
+.donut-wrap{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.donut-chart{position:relative;width:170px;height:170px;flex-shrink:0}
+.donut-chart svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.donut-seg{fill:none;stroke-linecap:butt;transition:stroke-dashoffset 1.6s cubic-bezier(0.22,1,0.36,1)}
+.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.donut-center-num{font-family:var(--font-display);font-size:30px;font-weight:900;color:var(--text);line-height:1}
+.donut-center-label{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-top:4px}
+.donut-legend{flex:1;min-width:180px;display:flex;flex-direction:column;gap:10px}
+.donut-legend-row{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600}
+.donut-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.donut-legend-name{color:var(--text2);flex:1}
+.donut-legend-val{color:var(--text3);font-variant-numeric:tabular-nums}
+
 @media (prefers-reduced-motion: reduce){
-  .progress-bar-fill.stat-anim,.rating-bar,.rating-count{transition:none}
+  .progress-bar-fill.stat-anim,.rating-bar,.rating-count,.donut-seg{transition:none}
 }
 
 /* ── Empty ── */
@@ -761,16 +776,41 @@ function renderStats(page){
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:28px">
       <div style="background:rgba(255,255,255,0.8);backdrop-filter:blur(12px);border:1.5px solid rgba(255,255,255,0.85);border-radius:var(--r3);padding:24px;box-shadow:var(--shadow-card)">
         <div class="modal-section-title">Status Breakdown</div>
-        ${sList.map((s,i)=>{
-          const cnt=by(s),pct=books.length?Math.round(cnt/books.length*100):0;
-          return`<div style="margin-bottom:16px">
-            <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px;font-weight:600">
-              <span style="color:${sColor[i]}">${esc(s)}</span>
-              <span style="color:var(--text3)">${cnt} (${pct}%)</span>
+        <div class="donut-wrap">
+          <div class="donut-chart">
+            <svg viewBox="0 0 42 42" aria-hidden="true">
+              <circle cx="21" cy="21" r="15.9155" fill="none" stroke="rgba(124,58,237,0.08)" stroke-width="5.5"/>
+              ${(() => {
+                const r = 15.9155;
+                const c = 2 * Math.PI * r;
+                let offset = 0;
+                return sList.map((s,i)=>{
+                  const cnt = by(s);
+                  const pct = totalBooks ? (cnt / totalBooks) * 100 : 0;
+                  const seg = (pct / 100) * c;
+                  const dash = `${seg} ${c - seg}`;
+                  const off = -offset;
+                  offset += seg;
+                  return `<circle class="donut-seg" id="ds-${i}" data-dash="${dash}" data-offset="${off}" cx="21" cy="21" r="${r}" stroke="${sColor[i]}" stroke-width="5.5" stroke-dasharray="0 ${c}" stroke-dashoffset="${off}"/>`;
+                }).join("");
+              })()}
+            </svg>
+            <div class="donut-center">
+              <div class="donut-center-num" id="stat-donut-total">0</div>
+              <div class="donut-center-label">Books</div>
             </div>
-            <div class="progress-bar-wrap" style="height:10px"><div class="progress-bar-fill stat-anim" id="sb-${i}" style="width:0%;background:${sColor[i]}"></div></div>
-          </div>`;
-        }).join("")}
+          </div>
+          <div class="donut-legend">
+            ${sList.map((s,i)=>{
+              const cnt=by(s),pct=books.length?Math.round(cnt/books.length*100):0;
+              return`<div class="donut-legend-row">
+                <span class="donut-dot" style="background:${sColor[i]}"></span>
+                <span class="donut-legend-name">${esc(s)}</span>
+                <span class="donut-legend-val">${cnt} (${pct}%)</span>
+              </div>`;
+            }).join("")}
+          </div>
+        </div>
       </div>
       <div style="background:rgba(255,255,255,0.8);backdrop-filter:blur(12px);border:1.5px solid rgba(255,255,255,0.85);border-radius:var(--r3);padding:24px;box-shadow:var(--shadow-card)">
         <div class="modal-section-title">Genres</div>
@@ -822,13 +862,20 @@ function renderStats(page){
   if (avg === null) { if(avgEl) avgEl.textContent = "—"; }
   else { animateNumber(avgEl, avg, d, {decimals:1}); }
 
-  // Bars animate in with gentle stagger
+  // Bars / donut animate in with gentle stagger
   setTimeout(()=>{
+    // Donut segments
+    animateNumber(document.getElementById("stat-donut-total"), totalBooks, d);
     sList.forEach((s,i)=>{
-      const cnt=by(s),pct=books.length?Math.round(cnt/books.length*100):0;
-      const el=document.getElementById(`sb-${i}`);
-      if(el) setTimeout(()=>{ el.style.width=pct+"%"; }, i * 90);
+      const el=document.getElementById(`ds-${i}`);
+      if(!el) return;
+      const dash = el.getAttribute('data-dash');
+      const off = el.getAttribute('data-offset');
+      const apply = ()=>{ el.style.strokeDasharray = dash; el.style.strokeDashoffset = off; };
+      if (reduce) { apply(); }
+      else { setTimeout(apply, 80 + i * 120); }
     });
+
     topGenres.forEach(([g,cnt],i)=>{
       const pct=Math.round(cnt/maxG*100);
       const el=document.getElementById(`gb-${i}`);
