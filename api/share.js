@@ -1,22 +1,23 @@
 const crypto = require("crypto");
 const supabase = require("./_db");
 const verifyToken = require("./_auth");
+const { json, parseBody } = require("./_http");
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
 
   const user = verifyToken(req);
-  if (!user) return res.status(401).json({ error: "Unauthorized" });
+  if (!user) return json(res, 401, { error: "Unauthorized" });
 
   if (req.method === "GET") {
     const { data, error } = await supabase
       .from("users")
       .select("share_token")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
 
-    if (error) return res.status(500).json({ error: error.message });
-    return res.json({ token: data.share_token || null });
+    if (error) return json(res, 500, { error: "Could not load sharing settings" });
+    return json(res, 200, { token: data?.share_token || null });
   }
 
   if (req.method === "POST") {
@@ -24,10 +25,10 @@ module.exports = async (req, res) => {
       .from("users")
       .select("share_token")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
 
-    if (readError) return res.status(500).json({ error: readError.message });
-    if (existing.share_token) return res.json({ token: existing.share_token });
+    if (readError) return json(res, 500, { error: "Could not load sharing settings" });
+    if (existing && existing.share_token) return json(res, 200, { token: existing.share_token });
 
     const token = crypto.randomBytes(16).toString("hex");
     const { data: updated, error: updateError } = await supabase
@@ -38,30 +39,32 @@ module.exports = async (req, res) => {
       .select("share_token")
       .maybeSingle();
 
-    if (updateError) return res.status(500).json({ error: updateError.message });
-    if (updated) return res.json({ token: updated.share_token });
+    if (updateError) return json(res, 500, { error: "Could not create share link" });
+    if (updated) return json(res, 200, { token: updated.share_token });
 
     const { data: raced, error: raceError } = await supabase
       .from("users")
       .select("share_token")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
 
-    if (raceError) return res.status(500).json({ error: raceError.message });
-    if (!raced.share_token)
-      return res.status(500).json({ error: "Could not create share link" });
-    return res.json({ token: raced.share_token });
+    if (raceError) return json(res, 500, { error: "Could not create share link" });
+    if (!raced || !raced.share_token) return json(res, 500, { error: "Could not create share link" });
+    return json(res, 200, { token: raced.share_token });
   }
 
   if (req.method === "DELETE") {
+    const body = parseBody(req);
+    if (body === null) return json(res, 400, { error: "Invalid request body" });
     const { error } = await supabase
       .from("users")
       .update({ share_token: null })
       .eq("id", user.id);
 
-    if (error) return res.status(500).json({ error: error.message });
-    return res.json({ token: null });
+    if (error) return json(res, 500, { error: "Could not update sharing settings" });
+    return json(res, 200, { token: null });
   }
 
-  return res.status(405).json({ error: "Method not allowed" });
+  res.setHeader("Allow", "GET, POST, DELETE");
+  return json(res, 405, { error: "Method not allowed" });
 };

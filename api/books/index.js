@@ -1,9 +1,13 @@
 const supabase = require("../_db");
 const verifyToken = require("../_auth");
+const { json, parseBody } = require("../_http");
+const { normalizeBookInput } = require("../_book");
 
 module.exports = async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+
   const user = verifyToken(req);
-  if (!user) return res.status(401).json({ error: "Unauthorized" });
+  if (!user) return json(res, 401, { error: "Unauthorized" });
 
   /* GET — list all books for this user */
   if (req.method === "GET") {
@@ -13,36 +17,33 @@ module.exports = async (req, res) => {
       .eq("user_id", user.id)
       .order("id", { ascending: false });
 
-    if (error) return res.status(500).json({ error: error.message });
-    return res.json(data);
+    if (error) return json(res, 500, { error: "Could not load books" });
+    return json(res, 200, data || []);
   }
 
   /* POST — add a new book */
   if (req.method === "POST") {
-    const b = req.body;
+    const body = parseBody(req);
+    if (body === null) return json(res, 400, { error: "Invalid request body" });
+
+    const { value, error: validationError } = normalizeBookInput(body);
+    if (validationError) return json(res, 400, { error: validationError });
+
+    // Enforce currentPage <= pages when pages known
+    if (value.pages > 0 && value.currentPage > value.pages) {
+      return json(res, 400, { error: "Current page cannot be greater than total pages" });
+    }
+
     const { data, error } = await supabase
       .from("books")
-      .insert({
-        title:       b.title,
-        author:      b.author,
-        genre:       b.genre,
-        description: b.description,
-        pages:       b.pages || 0,
-        currentPage: b.currentPage || 0,
-        status:      b.status,
-        rating:      b.rating || null,
-        notes:       b.notes,
-        startDate:   b.startDate,
-        finishDate:  b.finishDate,
-        coverUrl:    b.coverUrl,
-        user_id:     user.id,
-      })
+      .insert({ ...value, user_id: user.id })
       .select("id")
       .single();
 
-    if (error) return res.status(500).json({ error: error.message });
-    return res.json({ id: data.id });
+    if (error) return json(res, 500, { error: "Could not save book" });
+    return json(res, 200, { id: data.id });
   }
 
-  res.status(405).json({ error: "Method not allowed" });
+  res.setHeader("Allow", "GET, POST");
+  return json(res, 405, { error: "Method not allowed" });
 };

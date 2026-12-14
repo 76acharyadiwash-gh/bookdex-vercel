@@ -1,7 +1,5 @@
 # 📖 BookDex
 
-
-View My personal book Library :  https://bookdex-vercel.vercel.app/share.html?t=1f1627b35f8a071bb5e271be566774dd
 > A personal book tracking web app to manage your entire reading life.
 
 🌐 **Live (v2):** [bookdex-vercel.vercel.app](https://bookdex-vercel.vercel.app/)
@@ -85,6 +83,8 @@ bookdex-vercel/
 ├── api/
 │   ├── _db.js            # Supabase client
 │   ├── _auth.js          # JWT verify middleware
+│   ├── _http.js          # JSON/rate-limit/body helpers
+│   ├── _book.js          # Book input validation/normalization
 │   ├── signup.js         # POST /api/signup
 │   ├── login.js          # POST /api/login
 │   ├── search.js         # GET /api/search (Google Books + Open Library)
@@ -94,8 +94,13 @@ bookdex-vercel/
 │       ├── index.js      # GET + POST /api/books
 │       └── [id].js       # PUT + DELETE /api/books/:id
 ├── public/
-│   ├── index.html        # Full frontend (single page app)
+│   ├── index.html        # App markup
+│   ├── styles.css        # App styles
+│   ├── app.js            # Frontend app logic
 │   └── share.html        # Public read-only shared library
+├── tests/
+│   └── search.test.js    # Search normalization tests
+├── .env.example
 ├── vercel.json
 ├── package.json
 └── .gitignore
@@ -129,7 +134,7 @@ cd bookdex-vercel
 npm install
 ```
 
-Create a `.env` file:
+Create a `.env.local` file (or copy from `.env.example`):
 ```
 SUPABASE_URL=your_supabase_project_url
 SUPABASE_SERVICE_KEY=your_service_role_key
@@ -139,6 +144,8 @@ GOOGLE_BOOKS_API_KEY=your_google_books_api_key  # optional but recommended
 
 `GOOGLE_BOOKS_API_KEY` is optional. Without it, search still uses Google Books within public limits and falls back to Open Library when needed. The key is only read by the server-side `/api/search` endpoint and is never exposed to the browser.
 
+For Google Cloud setup, restrict the key to the **Books API** only.
+
 ```bash
 npx vercel dev
 ```
@@ -146,6 +153,16 @@ npx vercel dev
 Open `http://localhost:3000`
 
 ---
+
+## Manual QA checklist
+
+- Add Book search (`piranesi`, `ursula le guin`, `9781635575637`, `zzzzzzzz`, apostrophe query) works; selecting a result prefills the form.
+- Saving a prefilled form creates via `POST /api/books`; editing saves via `PUT /api/books/:id`.
+- Manual entry works; duplicate-add prompts/indicators behave correctly.
+- Library search keeps input focus while filtering; bulk actions and import/export work.
+- Discover shows source/description/genre, refreshes, and “In your library” disables duplicates.
+- Stats donut/bars animate smoothly (and respect reduced-motion).
+- No API key in frontend/network responses; no console errors; mobile layout works.
 
 ## Deploy Your Own
 

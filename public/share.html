@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src https: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; connect-src 'self' https:; base-uri 'self'; object-src 'none'">
 <title>BookDex — Shared Library</title>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -76,7 +77,15 @@ footer{text-align:center;margin-top:40px;color:var(--text3);font-size:13px;font-
 const STATUSES=["Reading","Completed","Plan to Read","On Hold","Dropped"];
 let books=[],owner="",filter="All",query="";
 const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-const safeUrl=value=>/^https?:\/\//i.test(value||"")?value:"";
+const safeUrl=value=>{
+  const raw=String(value||"").trim();
+  if(!raw) return "";
+  try {
+    const u=new URL(raw, location.origin);
+    if(u.protocol==='http:') u.protocol='https:';
+    return u.protocol==='https:' ? u.toString() : "";
+  } catch { return ""; }
+};
 const progress=book=>book.pages?Math.min(100,Math.round((Number(book.currentPage)||0)/Number(book.pages)*100)):0;
 const number=value=>Number(value||0).toLocaleString();
 

@@ -1,8 +1,4 @@
-function send(res, status, body, headers = {}) {
-  res.setHeader("Content-Type", "application/json");
-  for (const [k, v] of Object.entries(headers)) res.setHeader(k, v);
-  res.status(status).send(JSON.stringify(body));
-}
+const { json, rateLimit, cleanText } = require("./_http");
 
 function decodeEntities(str) {
   return String(str || "")
@@ -18,7 +14,7 @@ function decodeEntities(str) {
     });
 }
 
-function cleanText(value, maxLen) {
+function cleanSearchText(value, maxLen) {
   let text = String(value ?? "");
   text = text.replace(/<[^>]*>/g, " ");
   text = decodeEntities(text);
@@ -28,7 +24,7 @@ function cleanText(value, maxLen) {
 }
 
 function normalizeKey(title, author) {
-  return `${cleanText(title).toLowerCase()}::${cleanText(author).toLowerCase()}`;
+  return `${cleanSearchText(title).toLowerCase()}::${cleanSearchText(author).toLowerCase()}`;
 }
 
 function pickGenre(categories, subjects) {
@@ -41,7 +37,7 @@ function pickGenre(categories, subjects) {
   const push = (val) => {
     if (!val) return;
     String(val).split(/[\/,>]/).forEach((part) => {
-      const t = cleanText(part);
+      const t = cleanSearchText(part);
       if (t) candidates.push(t);
     });
   };
@@ -55,9 +51,9 @@ function pickGenre(categories, subjects) {
 
 function normalizeGoogle(item) {
   const v = item && item.volumeInfo ? item.volumeInfo : {};
-  const title = cleanText(v.title);
+  const title = cleanSearchText(v.title);
   if (!title) return null;
-  const authors = Array.isArray(v.authors) ? v.authors.map((a) => cleanText(a)).filter(Boolean) : [];
+  const authors = Array.isArray(v.authors) ? v.authors.map((a) => cleanSearchText(a)).filter(Boolean) : [];
   const author = authors.join(", ");
   const links = v.imageLinks || {};
   let coverUrl = links.thumbnail || links.smallThumbnail || "";
@@ -65,33 +61,33 @@ function normalizeGoogle(item) {
   const isbnObj = Array.isArray(v.industryIdentifiers)
     ? (v.industryIdentifiers.find((i) => i.type === "ISBN_13") || v.industryIdentifiers[0])
     : null;
-  const publishedDate = cleanText(v.publishedDate);
+  const publishedDate = cleanSearchText(v.publishedDate);
   const year = (publishedDate.match(/\d{4}/) || [publishedDate])[0] || "";
   return {
     key: `google:${item.id || normalizeKey(title, author)}`,
     title,
     author,
-    description: cleanText(v.description, 1600),
+    description: cleanSearchText(v.description, 1600),
     pages: Number.isFinite(Number(v.pageCount)) && Number(v.pageCount) > 0 ? Math.round(Number(v.pageCount)) : 0,
     genre: pickGenre(v.categories, []),
     coverUrl,
     publishedDate: year,
-    isbn: isbnObj ? cleanText(isbnObj.identifier) : "",
+    isbn: isbnObj ? cleanSearchText(isbnObj.identifier) : "",
   };
 }
 
 function normalizeOpenLibrary(doc) {
-  const title = cleanText(doc && doc.title);
+  const title = cleanSearchText(doc && doc.title);
   if (!title) return null;
-  const authors = Array.isArray(doc.author_name) ? doc.author_name.map((a) => cleanText(a)).filter(Boolean) : [];
+  const authors = Array.isArray(doc.author_name) ? doc.author_name.map((a) => cleanSearchText(a)).filter(Boolean) : [];
   const author = authors.join(", ");
   const coverUrl = doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg` : "";
   const firstSentence = Array.isArray(doc.first_sentence) ? doc.first_sentence[0] : doc.first_sentence;
-  const description = cleanText(firstSentence, 1600);
-  const isbn = Array.isArray(doc.isbn) ? cleanText(doc.isbn.find((x) => String(x).length === 13) || doc.isbn[0]) : "";
+  const description = cleanSearchText(firstSentence, 1600);
+  const isbn = Array.isArray(doc.isbn) ? cleanSearchText(doc.isbn.find((x) => String(x).length === 13) || doc.isbn[0]) : "";
   const year = doc.first_publish_year ? String(doc.first_publish_year) : "";
   return {
-    key: `openlibrary:${cleanText(doc.key) || normalizeKey(title, author)}`,
+    key: `openlibrary:${cleanSearchText(doc.key) || normalizeKey(title, author)}`,
     title,
     author,
     description,
@@ -122,14 +118,19 @@ async function fetchJson(url, timeoutMs, headers = {}) {
     headers,
     signal: AbortSignal.timeout(timeoutMs),
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) {
+    const err = new Error(`HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
   return res.json();
 }
 
-async function searchGoogle(q) {
+async function searchGoogle(q, offset = 0) {
   const params = new URLSearchParams({
     q,
     maxResults: "10",
+    startIndex: String(offset),
     printType: "books",
   });
   if (process.env.GOOGLE_BOOKS_API_KEY) params.set("key", process.env.GOOGLE_BOOKS_API_KEY);
@@ -139,10 +140,12 @@ async function searchGoogle(q) {
   return dedupe(items.map(normalizeGoogle).filter(Boolean)).slice(0, 10);
 }
 
-async function searchOpenLibrary(q) {
+async function searchOpenLibrary(q, offset = 0) {
+  const page = Math.floor(offset / 10) + 1;
   const params = new URLSearchParams({
     q,
     limit: "10",
+    page: String(page),
     fields: "key,title,author_name,first_publish_year,number_of_pages_median,cover_i,subject,first_sentence,isbn",
   });
   const url = `https://openlibrary.org/search.json?${params.toString()}`;
@@ -154,44 +157,66 @@ async function searchOpenLibrary(q) {
   return dedupe(docs.map(normalizeOpenLibrary).filter(Boolean)).slice(0, 10);
 }
 
-module.exports = async (req, res) => {
+async function handler(req, res) {
   const cache = "public, s-maxage=86400, stale-while-revalidate=604800";
 
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
-    return send(res, 405, { error: "Method not allowed" }, { "Cache-Control": "no-store" });
+    return json(res, 405, { error: "Method not allowed" }, { "Cache-Control": "no-store" });
+  }
+
+  const rl = rateLimit(req, { key: "search", limit: 40, windowMs: 60 * 1000 });
+  if (!rl.ok) {
+    return json(res, 429, { error: "Too many search requests. Please wait a moment and try again." }, { "Cache-Control": "no-store" });
   }
 
   const raw = req.query && typeof req.query.q === "string" ? req.query.q : "";
-  const q = raw.trim();
+  const q = cleanText(raw, 120);
+  const offsetRaw = req.query && (typeof req.query.offset === "string" || typeof req.query.offset === "number") ? Number(req.query.offset) : 0;
+  const offset = Number.isFinite(offsetRaw) && offsetRaw > 0 ? Math.min(200, Math.floor(offsetRaw / 10) * 10) : 0;
 
-  if (!q || q.length < 2 || q.length > 120) {
-    return send(res, 400, { error: "Search query must be between 2 and 120 characters." }, { "Cache-Control": "no-store" });
+  if (!q || q.length < 2) {
+    return json(res, 400, { error: "Search query must be between 2 and 120 characters." }, { "Cache-Control": "no-store" });
+  }
+
+  // guardrail: reject queries that are mostly punctuation/noise
+  const lettersOrDigits = (q.match(/[a-z0-9]/gi) || []).length;
+  if (lettersOrDigits < 2) {
+    return json(res, 400, { error: "Please enter a more specific search term." }, { "Cache-Control": "no-store" });
   }
 
   let googleError = null;
   try {
-    const results = await searchGoogle(q);
+    const results = await searchGoogle(q, offset);
     if (results.length > 0) {
-      return send(res, 200, { source: "google", results }, { "Cache-Control": cache });
+      return json(res, 200, { source: "google", results, offset }, { "Cache-Control": cache });
     }
   } catch (err) {
     googleError = err;
+    console.error("search:google_error", { message: err && err.message, status: err && err.status });
   }
 
   try {
-    const results = await searchOpenLibrary(q);
+    const results = await searchOpenLibrary(q, offset);
     if (results.length > 0) {
-      return send(res, 200, { source: "openlibrary", results }, { "Cache-Control": cache });
+      return json(res, 200, { source: "openlibrary", results, offset }, { "Cache-Control": cache });
     }
   } catch (err) {
-    // if google also failed, surface 502; if google returned empty but OL failed, also 502
-    if (googleError) {
-      return send(res, 502, { error: "Book search is unavailable right now" }, { "Cache-Control": "no-store" });
-    }
-    return send(res, 502, { error: "Book search is unavailable right now" }, { "Cache-Control": "no-store" });
+    console.error("search:openlibrary_error", { message: err && err.message, status: err && err.status, googleFailed: !!googleError });
+    return json(res, 502, { error: "Book search is unavailable right now" }, { "Cache-Control": "no-store" });
   }
 
   // Both returned no results (or google empty and OL empty)
-  return send(res, 200, { source: "none", results: [] }, { "Cache-Control": cache });
+  return json(res, 200, { source: "none", results: [], offset }, { "Cache-Control": cache });
+}
+
+module.exports = handler;
+module.exports._internals = {
+  decodeEntities,
+  cleanSearchText,
+  normalizeKey,
+  pickGenre,
+  normalizeGoogle,
+  normalizeOpenLibrary,
+  dedupe,
 };

@@ -1,14 +1,17 @@
 const supabase = require("./_db");
+const { json } = require("./_http");
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
 
-  if (req.method !== "GET")
-    return res.status(405).json({ error: "Method not allowed" });
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    return json(res, 405, { error: "Method not allowed" });
+  }
 
   const token = req.query.t;
   if (typeof token !== "string" || !/^[a-f0-9]{32}$/i.test(token))
-    return res.status(400).json({ error: "Invalid share link" });
+    return json(res, 400, { error: "Invalid share link" });
 
   const { data: owner, error: ownerError } = await supabase
     .from("users")
@@ -16,10 +19,8 @@ module.exports = async (req, res) => {
     .eq("share_token", token)
     .maybeSingle();
 
-  if (ownerError)
-    return res.status(500).json({ error: "Could not load this library" });
-  if (!owner)
-    return res.status(404).json({ error: "This link is invalid or sharing was turned off" });
+  if (ownerError) return json(res, 500, { error: "Could not load this library" });
+  if (!owner) return json(res, 404, { error: "This link is invalid or sharing was turned off" });
 
   const { data: books, error: booksError } = await supabase
     .from("books")
@@ -27,8 +28,7 @@ module.exports = async (req, res) => {
     .eq("user_id", owner.id)
     .order("id", { ascending: false });
 
-  if (booksError)
-    return res.status(500).json({ error: "Could not load this library" });
+  if (booksError) return json(res, 500, { error: "Could not load this library" });
 
-  return res.json({ owner: owner.name || "BookDex user", books });
+  return json(res, 200, { owner: owner.name || "BookDex user", books: books || [] });
 };
