@@ -246,28 +246,29 @@ html,body{min-height:100vh;background:var(--bg);color:var(--text);font-family:va
 .progress-big-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#A78BFA,#7C3AED);transition:width 0.9s cubic-bezier(0.22,1,0.36,1);box-shadow:0 2px 8px rgba(124,58,237,0.4)}
 
 /* ── Stats animations ── */
-.progress-bar-fill.stat-anim{transition:width 1.6s cubic-bezier(0.22,1,0.36,1)}
+.progress-bar-fill.stat-anim{transition:width 2.2s cubic-bezier(0.16,1,0.3,1)}
 .rating-bars{display:flex;align-items:flex-end;gap:10px;height:160px;padding:8px 4px 0}
 .rating-bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;min-width:0}
 .rating-bar-track{width:100%;flex:1;display:flex;align-items:flex-end;background:rgba(124,58,237,0.05);border-radius:10px;overflow:hidden;position:relative}
-.rating-bar{width:100%;border-radius:10px 10px 0 0;min-height:0;transition:height 1.2s cubic-bezier(0.22,1,0.36,1);will-change:height}
+.rating-bar{width:100%;border-radius:10px 10px 0 0;min-height:0;transition:height 1.8s cubic-bezier(0.16,1,0.3,1);will-change:height}
 .rating-bar.empty{border-radius:10px}
 .rating-count{font-size:10px;color:var(--text3);font-weight:700;min-height:14px;line-height:14px;opacity:0;transform:translateY(4px);transition:opacity .45s ease, transform .45s ease}
 .rating-count.show{opacity:1;transform:translateY(0)}
 
 /* Donut chart */
-.donut-wrap{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
-.donut-chart{position:relative;width:170px;height:170px;flex-shrink:0}
+.donut-wrap{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.donut-chart{position:relative;width:220px;height:220px;flex-shrink:0;filter:drop-shadow(0 10px 24px rgba(124,58,237,0.12))}
 .donut-chart svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
-.donut-seg{fill:none;stroke-linecap:butt;transition:stroke-dashoffset 1.6s cubic-bezier(0.22,1,0.36,1)}
+.donut-seg{fill:none;stroke-linecap:butt;transition:stroke-dashoffset 2.4s cubic-bezier(0.16,1,0.3,1), stroke-dasharray 2.4s cubic-bezier(0.16,1,0.3,1);will-change:stroke-dashoffset,stroke-dasharray}
 .donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
-.donut-center-num{font-family:var(--font-display);font-size:30px;font-weight:900;color:var(--text);line-height:1}
-.donut-center-label{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-top:4px}
-.donut-legend{flex:1;min-width:180px;display:flex;flex-direction:column;gap:10px}
-.donut-legend-row{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600}
+.donut-center-num{font-family:var(--font-display);font-size:40px;font-weight:900;color:var(--text);line-height:1}
+.donut-center-label{font-size:12px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-top:6px}
+.donut-legend{flex:1;min-width:200px;display:flex;flex-direction:column;gap:12px}
+.donut-legend-row{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
 .donut-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
 .donut-legend-name{color:var(--text2);flex:1}
 .donut-legend-val{color:var(--text3);font-variant-numeric:tabular-nums}
+@media(max-width:700px){.donut-chart{width:190px;height:190px;margin:0 auto}.donut-wrap{justify-content:center}}
 
 @media (prefers-reduced-motion: reduce){
   .progress-bar-fill.stat-anim,.rating-bar,.rating-count,.donut-seg{transition:none}
@@ -865,7 +866,7 @@ function renderStats(page){
   // Bars / donut animate in with gentle stagger
   setTimeout(()=>{
     // Donut segments
-    animateNumber(document.getElementById("stat-donut-total"), totalBooks, d);
+    animateNumber(document.getElementById("stat-donut-total"), totalBooks, reduce ? 0 : 1600);
     sList.forEach((s,i)=>{
       const el=document.getElementById(`ds-${i}`);
       if(!el) return;
@@ -873,13 +874,13 @@ function renderStats(page){
       const off = el.getAttribute('data-offset');
       const apply = ()=>{ el.style.strokeDasharray = dash; el.style.strokeDashoffset = off; };
       if (reduce) { apply(); }
-      else { setTimeout(apply, 80 + i * 120); }
+      else { setTimeout(apply, 180 + i * 160); }
     });
 
     topGenres.forEach(([g,cnt],i)=>{
       const pct=Math.round(cnt/maxG*100);
       const el=document.getElementById(`gb-${i}`);
-      if(el) setTimeout(()=>{ el.style.width=pct+"%"; }, 120 + i * 100);
+      if(el) setTimeout(()=>{ el.style.width=pct+"%"; }, 200 + i * 140);
     });
     Array.from({length:10},(_,i)=>{
       const score=i+1;
@@ -890,10 +891,10 @@ function renderStats(page){
         setTimeout(()=>{
           bar.style.height = (bar.dataset.height || 0) + "%";
           if(label && cnt){ label.classList.add('show'); }
-        }, 180 + i * 55);
+        }, 260 + i * 70);
       }
     });
-  }, 120);
+  }, 180);
 }
 
 /* ===== BOOK DETAIL ===== */
@@ -1109,12 +1110,49 @@ let discoverLoading = false;
 let discoverError = "";
 let discoverTimer = null;
 let discoverAbort = null;
+let discoverRefreshTimer = null;
 let activeDiscoverChip = "Fantasy";
+let discoverSeed = 0;
 const DISCOVER_CHIPS = ["Fantasy", "Science Fiction", "History", "Biography", "Nature"];
+const DISCOVER_TERMS = {
+  "Fantasy": ["fantasy adventure", "epic fantasy", "magic fantasy", "fantasy quest", "mythic fantasy"],
+  "Science Fiction": ["science fiction", "space opera", "sci fi classic", "dystopian science fiction", "cyberpunk"],
+  "History": ["world history", "ancient history", "modern history", "history biography", "historical events"],
+  "Biography": ["biography memoir", "famous biography", "life story memoir", "inspiring biography", "memoir"],
+  "Nature": ["nature writing", "wildlife nature", "environment nature", "natural world", "nature science"],
+};
+
+function pickDiscoverTerm(chip) {
+  const list = DISCOVER_TERMS[chip] || [chip];
+  const idx = (discoverSeed++) % list.length;
+  return list[idx];
+}
 
 function cleanupDiscover() {
   if (discoverTimer) { clearTimeout(discoverTimer); discoverTimer = null; }
   if (discoverAbort) { discoverAbort.abort(); discoverAbort = null; }
+  if (discoverRefreshTimer) { clearInterval(discoverRefreshTimer); discoverRefreshTimer = null; }
+}
+
+function startDiscoverAutoRefresh() {
+  if (discoverRefreshTimer) clearInterval(discoverRefreshTimer);
+  discoverRefreshTimer = setInterval(() => {
+    if (currentView !== "discover") return;
+    if (discoverLoading) return;
+    if (document.hidden) return;
+    // Rotate chip-based discovery so results change over time; keep manual typed queries as-is.
+    if (activeDiscoverChip) {
+      const term = pickDiscoverTerm(activeDiscoverChip);
+      discoverQuery = term;
+      const input = document.getElementById("discover-input");
+      if (input) input.value = term;
+      runDiscoverSearch(term, { silent: true });
+      return;
+    }
+    const q = String(discoverQuery || "").trim();
+    if (q.length < 2) return;
+    runDiscoverSearch(q, { silent: true });
+  }, 45000);
 }
 
 function renderDiscover(page) {
@@ -1157,11 +1195,19 @@ function renderDiscover(page) {
   // Initial load: show chip results or existing results
   if (discoverResults.length > 0) {
     renderDiscoverResults();
+    setDiscoverStatus("");
   } else {
     const q = (discoverQuery || activeDiscoverChip || "").trim();
-    if (q) runDiscoverSearch(q);
-    else setDiscoverStatus("Search for a book or pick a subject to get started.");
+    if (q) {
+      const initial = activeDiscoverChip && !discoverQuery ? pickDiscoverTerm(activeDiscoverChip) : q;
+      discoverQuery = initial;
+      if (input) input.value = initial;
+      runDiscoverSearch(initial);
+    } else {
+      setDiscoverStatus("Search for a book or pick a subject to get started.");
+    }
   }
+  startDiscoverAutoRefresh();
   updateNavActive();
 }
 
@@ -1175,12 +1221,13 @@ function updateDiscoverChips() {
 
 function selectDiscoverChip(chip) {
   activeDiscoverChip = chip;
-  discoverQuery = chip;
+  const term = pickDiscoverTerm(chip);
+  discoverQuery = term;
   const input = document.getElementById("discover-input");
-  if (input) input.value = chip;
+  if (input) input.value = term;
   updateDiscoverChips();
   if (discoverTimer) { clearTimeout(discoverTimer); discoverTimer = null; }
-  runDiscoverSearch(chip);
+  runDiscoverSearch(term);
 }
 
 function scheduleDiscoverSearch(value) {
@@ -1214,7 +1261,7 @@ function setDiscoverStatus(msg, isError) {
   if (grid) grid.style.display = "none";
 }
 
-async function runDiscoverSearch(q) {
+async function runDiscoverSearch(q, opts = {}) {
   const query = String(q || "").trim();
   if (query.length < 2) {
     setDiscoverStatus("Type at least 2 characters to search.");
@@ -1223,31 +1270,43 @@ async function runDiscoverSearch(q) {
   if (discoverAbort) discoverAbort.abort();
   const controller = new AbortController();
   discoverAbort = controller;
-  setDiscoverStatus("Searching…");
+  discoverLoading = true;
+  if (!opts.silent) setDiscoverStatus("Searching…");
   try {
     const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal: controller.signal });
     const data = await res.json().catch(() => ({}));
     if (controller.signal.aborted) return;
     if (!res.ok) {
-      discoverResults = [];
-      renderDiscoverResults();
-      setDiscoverStatus(data.error || "Book search is unavailable right now.", true);
+      if (!opts.silent) {
+        discoverResults = [];
+        renderDiscoverResults();
+        setDiscoverStatus(data.error || "Book search is unavailable right now.", true);
+      }
       return;
     }
-    discoverResults = Array.isArray(data.results) ? data.results : [];
-    renderDiscoverResults();
-    if (!discoverResults.length) {
-      setDiscoverStatus("No matches found. Try a different search or subject.");
-    } else {
-      setDiscoverStatus("");
+    const results = Array.isArray(data.results) ? data.results : [];
+    // keep the view stable on silent refresh failures/empties
+    if (!results.length) {
+      if (!opts.silent) {
+        discoverResults = [];
+        renderDiscoverResults();
+        setDiscoverStatus("No matches found. Try a different search or subject.");
+      }
+      return;
     }
+    discoverResults = results;
+    renderDiscoverResults();
+    if (!opts.silent) setDiscoverStatus("");
   } catch (err) {
     if (err && err.name === "AbortError") return;
-    discoverResults = [];
-    renderDiscoverResults();
-    setDiscoverStatus("Couldn't reach book search. Check your connection and try again.", true);
+    if (!opts.silent) {
+      discoverResults = [];
+      renderDiscoverResults();
+      setDiscoverStatus("Couldn't reach book search. Check your connection and try again.", true);
+    }
   } finally {
     if (discoverAbort === controller) discoverAbort = null;
+    discoverLoading = false;
   }
 }
 
