@@ -83,8 +83,8 @@ const STATUS_CONFIG = {
   "Dropped":      { cls:"badge-dropped"   },
 };
 const COVER_COLORS = [
-  ["#5B21B6","#7C3AED"],["#1D4ED8","#3B82F6"],["#065F46","#10B981"],
-  ["#9D174D","#DB2777"],["#92400E","#F59E0B"],["#0C4A6E","#0EA5E9"],
+  ["#5F7F6A","#2F6B4F"],["#6B7F96","#4F7FA8"],["#7A6A60","#A68A7B"],
+  ["#8A7A63","#C2A06A"],["#7A6A86","#9A8AA8"],["#6E7C74","#8FA39A"],
 ];
 
 /* ===== BOOT ===== */
@@ -240,7 +240,7 @@ function getProgress(book){
 function getProgressColor(pct){
   if(pct>=100)return"#10B981";
   if(pct>=60)return"#0EA5E9";
-  if(pct>=30)return"#7C3AED";
+  if(pct>=30)return"#2F6B4F";
   return"#9a96a0";
 }
 function makeCoverPlaceholder(book){
@@ -378,7 +378,7 @@ function renderDashStats(totalPages){
     <div class="stat-card blue" style="${delay(1)}"><div class="stat-label">Reading</div><div class="stat-value">${by("Reading")}</div><div class="stat-sub">in progress</div></div>
     <div class="stat-card teal" style="${delay(2)}"><div class="stat-label">Completed</div><div class="stat-value">${by("Completed")}</div><div class="stat-sub">finished</div></div>
     <div class="stat-card purple" style="${delay(3)}"><div class="stat-label">Plan to Read</div><div class="stat-value">${by("Plan to Read")}</div><div class="stat-sub">queued</div></div>
-    <div class="stat-card" style="${delay(4)}"><div class="stat-label">Pages Read</div><div class="stat-value" style="color:#7C3AED">${totalPages.toLocaleString()}</div><div class="stat-sub">total pages</div></div>
+    <div class="stat-card" style="${delay(4)}"><div class="stat-label">Pages Read</div><div class="stat-value" style="color:#2F6B4F">${totalPages.toLocaleString()}</div><div class="stat-sub">total pages</div></div>
     <div class="stat-card" style="${delay(5)}"><div class="stat-label">Avg Rating</div><div class="stat-value" style="color:#F59E0B">${avg}</div><div class="stat-sub">out of 10</div></div>
   </div>`;
 }
@@ -395,7 +395,7 @@ function renderStats(page){
   const topGenres=Object.entries(genres).sort((a,b)=>b[1]-a[1]).slice(0,6);
   const maxG=topGenres.length?topGenres[0][1]:1;
   const sList=["Reading","Completed","Plan to Read","On Hold","Dropped"];
-  const sColor=["#0EA5E9","#10B981","#7C3AED","#F59E0B","#DB2777"];
+  const sColor=["#0EA5E9","#10B981","#2F6B4F","#F59E0B","#DB2777"];
   const ratingMax = Math.max(1, ...Array.from({length:10},(_,i)=>books.filter(b=>b.rating===i+1).length));
 
   page.innerHTML=`
@@ -406,7 +406,7 @@ function renderStats(page){
     <div class="stats-grid">
       <div class="stat-card amber"><div class="stat-label">Total Books</div><div class="stat-value" id="stat-total">0</div></div>
       <div class="stat-card teal"><div class="stat-label">Completed</div><div class="stat-value" id="stat-completed">0</div></div>
-      <div class="stat-card"><div class="stat-label">Pages Read</div><div class="stat-value" id="stat-pages" style="color:#7C3AED">0</div></div>
+      <div class="stat-card"><div class="stat-label">Pages Read</div><div class="stat-value" id="stat-pages" style="color:#2F6B4F">0</div></div>
       <div class="stat-card"><div class="stat-label">Avg Rating</div><div class="stat-value" id="stat-avg" style="color:#F59E0B">—</div></div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:28px">
@@ -415,7 +415,7 @@ function renderStats(page){
         <div class="donut-wrap">
           <div class="donut-chart">
             <svg viewBox="0 0 42 42" aria-hidden="true">
-              <circle cx="21" cy="21" r="15.9155" fill="none" stroke="rgba(124,58,237,0.08)" stroke-width="5.5"/>
+              <circle cx="21" cy="21" r="15.9155" fill="none" stroke="rgba(47,107,79,0.08)" stroke-width="5.5"/>
               ${(() => {
                 const r = 15.9155;
                 const c = 2 * Math.PI * r;
@@ -455,7 +455,7 @@ function renderStats(page){
             <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px;font-weight:600">
               <span style="color:var(--text)">${esc(g)}</span><span style="color:var(--text3)">${cnt}</span>
             </div>
-            <div class="progress-bar-wrap" style="height:10px"><div class="progress-bar-fill stat-anim" id="gb-${i}" style="width:0%;background:linear-gradient(90deg,#A78BFA,#7C3AED)"></div></div>
+            <div class="progress-bar-wrap" style="height:10px"><div class="progress-bar-fill stat-anim" id="gb-${i}" style="width:0%;background:linear-gradient(90deg,#6F9B82,#2F6B4F)"></div></div>
           </div>`;
         }).join(""):"<p style=\"color:var(--text3);font-size:14px;font-weight:500\">No genre data yet</p>"}
       </div>
@@ -467,8 +467,8 @@ function renderStats(page){
           const score=i+1;
           const cnt=books.filter(b=>b.rating===score).length;
           const h = cnt ? Math.max(10, Math.round((cnt / ratingMax) * 100)) : 4;
-          const bg = cnt ? "linear-gradient(180deg,#C4B5FD 0%,#7C3AED 100%)" : "rgba(124,58,237,0.08)";
-          const shadow = cnt ? "box-shadow:0 6px 14px rgba(124,58,237,0.25)" : "";
+          const bg = cnt ? "linear-gradient(180deg,#8FB39D 0%,#2F6B4F 100%)" : "rgba(47,107,79,0.08)";
+          const shadow = cnt ? "box-shadow:0 6px 14px rgba(47,107,79,0.18)" : "";
           return`<div class="rating-bar-col">
             <div class="rating-count" id="rc-${score}">${cnt?cnt:""}</div>
             <div class="rating-bar-track">
@@ -1263,8 +1263,8 @@ function renderDiscoverCard(r, index) {
   const initial = esc((r.title || "?").trim().charAt(0).toUpperCase() || "?");
   const coverUrl = safeCoverUrl(r.coverUrl);
   const cover = coverUrl
-    ? `<img src="${esc(coverUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="book-cover-placeholder" style="display:none;background:linear-gradient(160deg,#A78BFA,#7C3AED);height:100%"><div class="placeholder-title">${initial}</div></div>`
-    : `<div class="book-cover-placeholder" style="background:linear-gradient(160deg,#A78BFA,#7C3AED);height:100%"><div class="placeholder-title">${initial}</div></div>`;
+    ? `<img src="${esc(coverUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="book-cover-placeholder" style="display:none;background:linear-gradient(160deg,#6F9B82,#2F6B4F);height:100%"><div class="placeholder-title">${initial}</div></div>`
+    : `<div class="book-cover-placeholder" style="background:linear-gradient(160deg,#6F9B82,#2F6B4F);height:100%"><div class="placeholder-title">${initial}</div></div>`;
   const inLib = isBookInLibrary(r);
   const source = r._source === "openlibrary" ? "Open Library" : "Google Books";
   const sourceClass = r._source === "openlibrary" ? "ol" : "gb";
@@ -1416,8 +1416,8 @@ function renderSearchResult(r, index) {
   const coverUrl = safeCoverUrl(r.coverUrl);
   const initial = esc((r.title || "?").trim().charAt(0).toUpperCase() || "?");
   const thumb = coverUrl
-    ? `<img class="search-thumb" src="${esc(coverUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="search-thumb-fallback" style="display:none;background:linear-gradient(160deg,#A78BFA,#7C3AED)">${initial}</div>`
-    : `<div class="search-thumb-fallback" style="background:linear-gradient(160deg,#A78BFA,#7C3AED)">${initial}</div>`;
+    ? `<img class="search-thumb" src="${esc(coverUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="search-thumb-fallback" style="display:none;background:linear-gradient(160deg,#6F9B82,#2F6B4F)">${initial}</div>`
+    : `<div class="search-thumb-fallback" style="background:linear-gradient(160deg,#6F9B82,#2F6B4F)">${initial}</div>`;
   return `<div class="search-result" role="button" tabindex="0" onclick="chooseSearchResult(${index})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();chooseSearchResult(${index});}">
     ${thumb}
     <div class="search-copy">
