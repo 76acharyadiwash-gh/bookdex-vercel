@@ -286,10 +286,10 @@ function renderBookCard(book,idx){
       ${book.status!=="Plan to Read"?`<div class="book-progress">
         <div class="progress-bar-wrap"><div class="progress-bar-fill" id="pb-${Number(book.id)}" style="width:0%;background:${pColor}"></div></div>
         <div class="progress-text"><span>${pct}%</span><span>${Number(book.currentPage)||0}/${Number(book.pages)||"?"} pp</span></div>
-      </div>`:""}
+      </div>`:`<div class="book-progress-spacer"></div>`}
       <div class="book-meta">
-        <span class="book-genre"><span class="book-genre-text">${esc(book.genre||"—")}</span></span>
-        ${book.rating?`<span class="book-rating">★ ${Number(book.rating)}</span>`:""}
+        ${book.genre ? `<span class="book-genre" title="${esc(book.genre)}">${esc(book.genre)}</span>` : `<span class="book-genre book-genre-empty">Uncategorized</span>`}
+        ${book.rating ? `<span class="book-rating">★ ${Number(book.rating)}</span>` : ``}
       </div>
     </div>
   </div>`;
